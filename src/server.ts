@@ -1,7 +1,9 @@
 import { createApp } from "./app.js";
+import { config } from "./config.js";
+import { createPool } from "./db.js";
 
-const port = Number(process.env.PORT ?? 3000);
+const pool = createPool(config.databaseUrl);
 
-createApp().listen(port, () => {
-    console.log(`Listening on http://localhost:${port}`);
+createApp(pool).listen(config.port, () => {
+    console.log(`Listening on http://localhost:${config.port}`);
 });
