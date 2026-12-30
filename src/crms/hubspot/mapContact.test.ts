@@ -36,4 +36,14 @@ describe("mapHubSpotContact", () => {
         expect(contact.email).toBeNull();
         expect(contact.phone).toBeNull();
     });
+
+    it("cleans the email", () => {
+        const contact = mapHubSpotContact({
+            id: "103",
+            properties: { email: " SARA@Test.com " },
+            updatedAt: "2026-12-30T10:00:00.000Z",
+        });
+
+        expect(contact.email).toBe("sara@test.com");
+    });
 });

@@ -23,6 +23,10 @@ jobs:
 
     env:
       DATABASE_URL: postgres://crm:crm_local_password@localhost:5432/crm_sync
+      TOKEN_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      HUBSPOT_CLIENT_ID: test
+      HUBSPOT_CLIENT_SECRET: test
+      HUBSPOT_REDIRECT_URI: http://localhost:3000/oauth-callback
 
     steps:
       - uses: actions/checkout@v7
