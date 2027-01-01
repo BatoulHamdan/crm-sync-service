@@ -27,6 +27,9 @@ jobs:
       HUBSPOT_CLIENT_ID: test
       HUBSPOT_CLIENT_SECRET: test
       HUBSPOT_REDIRECT_URI: http://localhost:3000/oauth-callback
+      PIPEDRIVE_CLIENT_ID: test
+      PIPEDRIVE_CLIENT_SECRET: test
+      PIPEDRIVE_REDIRECT_URI: http://localhost:3000/oauth-callback/pipedrive
 
     steps:
       - uses: actions/checkout@v7
