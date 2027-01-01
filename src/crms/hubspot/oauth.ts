@@ -1,8 +1,4 @@
-export type Tokens = {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: Date;
-};
+import { Tokens } from "../../connections/token.js";
 
 export type HubSpotSettings = {
   clientId: string;

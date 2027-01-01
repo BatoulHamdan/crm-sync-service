@@ -21,4 +21,9 @@ export const config = {
         clientSecret: required("HUBSPOT_CLIENT_SECRET"),
         redirectUri: required("HUBSPOT_REDIRECT_URI"),
     },
+    pipedrive: {
+        clientId: required("PIPEDRIVE_CLIENT_ID"),
+        clientSecret: required("PIPEDRIVE_CLIENT_SECRET"),
+        redirectUri: required("PIPEDRIVE_REDIRECT_URI"),
+    },
 };

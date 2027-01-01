@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from "pg";
-import type { Tokens } from "../crms/hubspot/oauth.js";
+import type { Tokens } from "../connections/token.js";
 import { decrypt, encrypt } from "./encryption.js";
 
 type Db = Pool | PoolClient;
