@@ -14,6 +14,7 @@ function required(name: string): string {
 
 export const config = {
     port: Number(process.env.PORT ?? 3000),
+    appUrl: required("APP_URL"),
     databaseUrl: required("DATABASE_URL"),
     tokenKey: Buffer.from(required("TOKEN_ENCRYPTION_KEY"), "base64"),
     hubspot: {

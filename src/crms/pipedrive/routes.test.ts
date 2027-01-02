@@ -35,7 +35,7 @@ beforeEach(async () => {
     app = createApp(
         pool,
         createConnectionRoutes(db),
-        createPipeDriveRoutes(db, oauth, randomBytes(32)),
+        createPipeDriveRoutes(db, oauth, randomBytes(32), "http://localhost:5173"),
     );
 });
 
@@ -92,7 +92,7 @@ describe("GET /oauth-callback/pipedrive", () => {
             apiDomain: "sara-company",
         });
 
-        await request(app)
+        const callback = await request(app)
             .get("/oauth-callback/pipedrive?code=abc&state=right")
             .set("Cookie", `app_token=${sara}; pipedrive_oauth_state=right`);
 
@@ -106,5 +106,6 @@ describe("GET /oauth-callback/pipedrive", () => {
             { crm: "pipedrive", externalAccountId: "sara-company" },
         ]);
         expect(await connectionsOf(omar)).toEqual([]);
+        expect(callback.headers["location"]).toBe("http://localhost:5173");
     });
 });

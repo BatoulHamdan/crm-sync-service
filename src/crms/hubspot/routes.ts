@@ -11,6 +11,7 @@ export function createHubSpotRoutes(
     db: Db,
     oauth: HubSpotOAuth,
     tokenKey: Buffer,
+    appUrl: string,
 ) {
     const router = Router();
 
@@ -48,7 +49,7 @@ export function createHubSpotRoutes(
                 externalAccountId: hubId,
                 tokens,
             });
-            res.json({ message: "HubSpot connected", hubId });
+            res.redirect(appUrl);
         } catch (error) {
             console.error("HubSpot connection failed:", error);
             res.status(502).json({ error: "Could not connect HubSpot." });

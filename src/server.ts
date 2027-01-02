@@ -20,8 +20,8 @@ const app = createApp(
     createUserRoutes(pool),
     createConnectionRoutes(pool),
     createContactRoutes(pool, config.tokenKey, [createHubSpotCrm(hubspotOAuth), createPipeDriveCrm(pipedriveOAuth)]),
-    createHubSpotRoutes(pool, hubspotOAuth, config.tokenKey),
-    createPipeDriveRoutes(pool, pipedriveOAuth, config.tokenKey),
+    createHubSpotRoutes(pool, hubspotOAuth, config.tokenKey, config.appUrl),
+    createPipeDriveRoutes(pool, pipedriveOAuth, config.tokenKey, config.appUrl),
 );
 
 app.listen(config.port, () => {

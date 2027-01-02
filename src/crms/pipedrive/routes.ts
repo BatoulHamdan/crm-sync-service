@@ -11,6 +11,7 @@ export function createPipeDriveRoutes(
     db: Db,
     oauth: PipeDriveOAuth,
     tokenKey: Buffer,
+    appUrl: string,
 ) {
     const router = Router();
 
@@ -48,7 +49,7 @@ export function createPipeDriveRoutes(
                 externalAccountId: apiDomain,
                 tokens,
             });
-            res.json({ message: "PipeDrive connected", apiDomain });
+            res.redirect(appUrl);
         } catch (error) {
             console.error("PipeDrive connection failed:", error);
             res.status(502).json({ error: "Could not connect PipeDrive." });
