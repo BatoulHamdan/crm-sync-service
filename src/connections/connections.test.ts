@@ -13,13 +13,13 @@ import { config } from "../config.js";
 import { createPool } from "../db.js";
 import {
     getAccessToken,
-    getLocalAccountId,
     saveConnection,
 } from "./connections.js";
 
 const pool = createPool(config.databaseUrl);
 const key = randomBytes(32);
 let db: PoolClient;
+let accountId: string;
 
 function tokens(name: string, minutesLeft: number) {
     return {
@@ -31,7 +31,7 @@ function tokens(name: string, minutesLeft: number) {
 
 async function connect(name: string, minutesLeft: number) {
     return saveConnection(db, key, {
-        accountId: await getLocalAccountId(db),
+        accountId,
         crm: "test-crm",
         externalAccountId: "999",
         tokens: tokens(name, minutesLeft),
@@ -41,7 +41,11 @@ async function connect(name: string, minutesLeft: number) {
 beforeEach(async () => {
     db = await pool.connect();
     await db.query("BEGIN");
-});
+    const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO accounts (name) VALUES ('Test') RETURNING id",
+    );
+    accountId = rows[0]!.id;
+});;
 
 afterEach(async () => {
     await db.query("ROLLBACK");

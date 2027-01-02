@@ -5,6 +5,7 @@ import type { Pool } from "pg";
 export function createApp(pool: Pool, ...routers: Router[]) {
     const app = express();
     app.use(cookieParser());
+    app.use(express.json());
 
     app.get("/health", async (_req, res) => {
         try {

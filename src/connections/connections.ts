@@ -1,21 +1,14 @@
-import type { Pool, PoolClient } from "pg";
 import type { Tokens } from "../connections/token.js";
 import { decrypt, encrypt } from "./encryption.js";
+import { Db } from "../db.js";
 
-type Db = Pool | PoolClient;
-
-export async function getLocalAccountId(db: Db): Promise<string> {
-    const found = await db.query<{ id: string }>(
-        "SELECT id FROM accounts ORDER BY id LIMIT 1",
+export async function listConnections(db: Db, accountId: string) {
+    const { rows } = await db.query<{ crm: string; externalAccountId: string }>(
+        `SELECT crm, external_account_id AS "externalAccountId"
+     FROM crm_connections WHERE account_id = $1 ORDER BY crm`,
+        [accountId],
     );
-    if (found.rows[0]) {
-        return found.rows[0].id;
-    }
-
-    const created = await db.query<{ id: string }>(
-        "INSERT INTO accounts (name) VALUES ('My company') RETURNING id",
-    );
-    return created.rows[0]!.id;
+    return rows;
 }
 
 export async function saveConnection(

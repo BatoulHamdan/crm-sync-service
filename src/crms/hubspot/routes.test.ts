@@ -1,9 +1,20 @@
 import { randomBytes } from "node:crypto";
-import cookieParser from "cookie-parser";
-import express from "express";
+import type { PoolClient } from "pg";
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
+import {
+    afterAll,
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vitest";
+import { createApp } from "../../app.js";
+import { config } from "../../config.js";
+import { createConnectionRoutes } from "../../connections/routes.js";
 import { createPool } from "../../db.js";
+import { createTestUser } from "../../users/testUser.js";
 import { createHubSpotOAuth } from "./oauth.js";
 import { createHubSpotRoutes } from "./routes.js";
 
@@ -12,15 +23,43 @@ const oauth = createHubSpotOAuth({
     clientSecret: "my-secret",
     redirectUri: "http://localhost:3000/oauth-callback",
 });
-const unusedPool = createPool("postgres://nobody@localhost:1/nothing");
+const pool = createPool(config.databaseUrl);
+let db: PoolClient;
+let app: ReturnType<typeof createApp>;
+let sara: string;
 
-const app = express();
-app.use(cookieParser());
-app.use(createHubSpotRoutes(unusedPool, oauth, randomBytes(32)));
+beforeEach(async () => {
+    db = await pool.connect();
+    await db.query("BEGIN");
+    sara = await createTestUser(db, "sara@example.test");
+    app = createApp(
+        pool,
+        createConnectionRoutes(db),
+        createHubSpotRoutes(db, oauth, randomBytes(32)),
+    );
+});
+
+afterEach(async () => {
+    vi.restoreAllMocks();
+    await db.query("ROLLBACK");
+    db.release();
+});
+
+afterAll(async () => {
+    await pool.end();
+});
 
 describe("GET /connect/hubspot", () => {
-    it("sends the user to HubSpot without the client secret", async () => {
+    it("refuses a visitor who is not signed in", async () => {
         const response = await request(app).get("/connect/hubspot");
+
+        expect(response.status).toBe(401);
+    });
+
+    it("sends the user to HubSpot without the client secret", async () => {
+        const response = await request(app)
+            .get("/connect/hubspot")
+            .set("Cookie", `app_token=${sara}`);
         const location = response.headers["location"] ?? "";
 
         expect(response.status).toBe(302);
@@ -36,9 +75,36 @@ describe("GET /oauth-callback", () => {
 
         const response = await request(app)
             .get("/oauth-callback?code=abc&state=wrong")
-            .set("Cookie", "hubspot_oauth_state=right");
+            .set("Cookie", `app_token=${sara}; hubspot_oauth_state=right`);
 
         expect(response.status).toBe(400);
         expect(exchangeCode).not.toHaveBeenCalled();
+    });
+
+    it("saves the connection for Sara, and Omar cannot see it", async () => {
+        const omar = await createTestUser(db, "omar@example.test");
+        vi.spyOn(oauth, "exchangeCode").mockResolvedValue({
+            tokens: {
+                accessToken: "access",
+                refreshToken: "refresh",
+                expiresAt: new Date(),
+            },
+            hubId: "sara-company",
+        });
+
+        await request(app)
+            .get("/oauth-callback?code=abc&state=right")
+            .set("Cookie", `app_token=${sara}; hubspot_oauth_state=right`);
+
+        const connectionsOf = async (token: string) => {
+            const response = await request(app)
+                .get("/connections")
+                .set("Authorization", `Bearer ${token}`);
+            return response.body;
+        };
+        expect(await connectionsOf(sara)).toEqual([
+            { crm: "hubspot", externalAccountId: "sara-company" },
+        ]);
+        expect(await connectionsOf(omar)).toEqual([]);
     });
 });

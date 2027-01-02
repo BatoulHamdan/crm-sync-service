@@ -1,22 +1,20 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
-import type { Pool } from "pg";
-import {
-    getLocalAccountId,
-    saveConnection,
-} from "../../connections/connections.js";
+import { saveConnection } from "../../connections/connections.js";
+import type { Db } from "../../db.js";
+import { requireUser } from "../../users/requireUser.js";
 import type { HubSpotOAuth } from "./oauth.js";
 
 const STATE_COOKIE = "hubspot_oauth_state";
 
 export function createHubSpotRoutes(
-    pool: Pool,
+    db: Db,
     oauth: HubSpotOAuth,
     tokenKey: Buffer,
 ) {
     const router = Router();
 
-    router.get("/connect/hubspot", (_req, res) => {
+    router.get("/connect/hubspot", requireUser(db), (_req, res) => {
         const state = randomBytes(32).toString("hex");
 
         res.cookie(STATE_COOKIE, state, {
@@ -28,7 +26,7 @@ export function createHubSpotRoutes(
         res.redirect(oauth.authorizeUrl(state));
     });
 
-    router.get("/oauth-callback", async (req, res) => {
+    router.get("/oauth-callback", requireUser(db), async (req, res) => {
         const { code, state } = req.query;
         const expectedState = req.cookies[STATE_COOKIE];
         res.clearCookie(STATE_COOKIE);
@@ -44,8 +42,8 @@ export function createHubSpotRoutes(
 
         try {
             const { tokens, hubId } = await oauth.exchangeCode(code);
-            await saveConnection(pool, tokenKey, {
-                accountId: await getLocalAccountId(pool),
+            await saveConnection(db, tokenKey, {
+                accountId: res.locals.accountId,
                 crm: "hubspot",
                 externalAccountId: hubId,
                 tokens,
