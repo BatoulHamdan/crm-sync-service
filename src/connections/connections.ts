@@ -11,6 +11,15 @@ export async function listConnections(db: Db, accountId: string) {
     return rows;
 }
 
+export async function findConnection(db: Db, accountId: string, crm: string) {
+    const { rows } = await db.query<{ id: string; externalAccountId: string }>(
+        `SELECT id, external_account_id AS "externalAccountId"
+     FROM crm_connections WHERE account_id = $1 AND crm = $2`,
+        [accountId, crm],
+    );
+    return rows[0];
+}
+
 export async function saveConnection(
     db: Db,
     key: Buffer,
@@ -24,7 +33,14 @@ export async function saveConnection(
     const { accountId, crm, externalAccountId, tokens } = connection;
 
     const result = await db.query<{ connection_id: string }>(
-        `WITH connection AS (
+        `WITH old_contacts AS (
+       DELETE FROM contacts USING crm_connections
+       WHERE contacts.connection_id = crm_connections.id
+         AND crm_connections.account_id = $1
+         AND crm_connections.crm = $2
+         AND crm_connections.external_account_id IS DISTINCT FROM $3
+     ),
+     connection AS (
        INSERT INTO crm_connections (account_id, crm, external_account_id)
        VALUES ($1, $2, $3)
        ON CONFLICT (account_id, crm) DO UPDATE SET
